@@ -320,3 +320,27 @@ type GeoShapeV2Data interface {
 	// Close closes the GeoShapeV2Data and releases any associated resources.
 	Close()
 }
+
+// StreamingSegmentPlugin is an OPTIONAL interface a SegmentPlugin may
+// implement. It lets a caller hand documents over incrementally, so each is
+// released as soon as it has been folded into the segment. The motivation is
+// GC: the batch-shaped API keeps every document reachable until the segment is
+// complete, and documents are pointer-dense, so mark cost scales with batch
+// size. A plugin that does not implement it uses NewUsing unchanged.
+type StreamingSegmentPlugin interface {
+	// NewStreamingSegment returns a builder that accepts documents in groups.
+	// The caller must call Done exactly once, even on error.
+	NewStreamingSegment(config map[string]interface{}) (StreamingSegmentBuilder, error)
+}
+
+// StreamingSegmentBuilder accumulates documents into a segment. Documents are
+// numbered in the order they are added, starting at zero, and the builder must
+// not retain a reference to one after AddDocuments returns.
+type StreamingSegmentBuilder interface {
+	// AddDocuments folds documents into the segment under construction.
+	AddDocuments(docs []index.Document) error
+
+	// Done finishes the segment and returns it along with its size in bytes.
+	// The builder is unusable afterwards.
+	Done() (Segment, uint64, error)
+}
