@@ -16,6 +16,7 @@ package segment
 
 import (
 	"fmt"
+	"io"
 
 	"github.com/RoaringBitmap/roaring/v2"
 	index "github.com/blevesearch/bleve_index_api"
@@ -70,6 +71,13 @@ type UpdatableSegment interface {
 type SegmentWithCallbacks interface {
 	Segment
 	CallbackId() string
+}
+
+// UnpersistedSegmentWithCallbacks writes an unpersisted segment to a writer,
+// processed with the writer callback for path, without writing to path.
+type UnpersistedSegmentWithCallbacks interface {
+	UnpersistedSegment
+	PersistToWriter(w io.Writer, path string) (int64, error)
 }
 
 type TermDictionary interface {
